@@ -5,18 +5,41 @@ on:
     branches: [ "main" ]
 
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout código
         uses: actions/checkout@v4
 
+      # ✅ Validar nombre de rama
+      - name: Validar nombre de rama
+        run: |
+          BRANCH_NAME="${{ github.head_ref }}"
+          echo "Branch: $BRANCH_NAME"
+          if [[ ! $BRANCH_NAME =~ ^1234-.* ]]; then
+            echo "❌ Nombre de rama inválido. Debe empezar por 1234-"
+            exit 1
+          fi
+
+      # ✅ Validar commits
+      - name: Validar mensajes de commit
+        run: |
+          git log origin/main..HEAD --pretty=format:%s > commits.txt
+          while read line; do
+            if [[ ! $line =~ ^1234-.* ]]; then
+              echo "❌ Commit inválido: $line"
+              exit 1
+            fi
+          done < commits.txt
+
+      # ✅ Setup Java
       - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
+      # ✅ Build + tests
       - name: Build y tests
         run: mvn clean verify
